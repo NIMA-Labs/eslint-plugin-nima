@@ -106,6 +106,23 @@ ruleTester.run("prefer-arrow-functions", rule, {
         },
 
         {
+            name: "Computed object method",
+            code: "const obj = { [Symbol.iterator]() { return it; } };",
+            errors: [{ messageId: Messages.PREFER_ARROW_METHOD }],
+            output: "const obj = { [Symbol.iterator]: () => { return it; } };",
+        },
+
+        {
+            name: "Computed class method",
+            code: "class Box { [key]() { return 1; } }",
+            errors: [
+                { messageId: Messages.PREFER_ARROW_METHOD },
+                { messageId: Messages.PREFER_ARROW_FUNCTION_EXPRESSION },
+            ],
+            output: "class Box { [key] = () => { return 1; } }",
+        },
+
+        {
             name: "Class method definition",
             code: "class MyClass { myMethod() { return 1; } }",
             errors: [
@@ -121,6 +138,8 @@ ruleTester.run("prefer-arrow-functions", rule, {
     ],
 
     valid: [
+        "const box = { get size() { return 1; }, set size(n: number) {} };",
+        "class Box { get size() { return 1; } set size(n: number) {} }",
         { code: "const NIMALabs = () => {}", name: "Arrow functions (valid)" },
         "const withParams = (a, b) => a + b;",
         "const myAsyncFunc = async () => {}",
