@@ -38,6 +38,13 @@ export const create = (
         return false;
     };
 
+    const getMethodKey = (
+        node: TSESTree.MethodDefinition | TSESTree.Property
+    ) => {
+        const key = sourceCode.getText(node.key);
+        return node.computed ? `[${key}]` : key;
+    };
+
     const generateArrowFunction = (node: TSESTree.FunctionLike) => {
         const asyncKeyword = node.async ? "async " : "";
 
@@ -106,9 +113,10 @@ export const create = (
         FunctionExpression: (node: TSESTree.FunctionExpression) => {
             if (
                 (node.parent?.type === AST_NODE_TYPES.MethodDefinition ||
-                    (node.parent?.type === AST_NODE_TYPES.Property &&
-                        (node.parent.method || !node.parent.method))) &&
-                allowMethodDefinitions
+                    node.parent?.type === AST_NODE_TYPES.Property) &&
+                (allowMethodDefinitions ||
+                    node.parent.kind === "get" ||
+                    node.parent.kind === "set")
             ) {
                 return;
             }
@@ -149,7 +157,7 @@ export const create = (
             ) {
                 context.report({
                     fix: (fixer) => {
-                        const key = sourceCode.getText(node.key);
+                        const key = getMethodKey(node);
                         const arrowFunction = generateArrowFunction(node.value);
                         const static_ = node.static ? "static " : "";
                         const replacement = `${static_}${key} = ${arrowFunction}`;
@@ -175,7 +183,7 @@ export const create = (
             if (!shouldSkipFunction(functionNode)) {
                 context.report({
                     fix: (fixer) => {
-                        const key = sourceCode.getText(node.key);
+                        const key = getMethodKey(node);
                         const arrowFunction =
                             generateArrowFunction(functionNode);
                         const replacement = `${key}: ${arrowFunction}`;
